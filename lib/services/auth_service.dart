@@ -1,6 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:lavarnesite/models/app_user.dart';
+import '../models/app_user.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -53,17 +53,17 @@ class AuthService {
       User? user = result.user;
       if (user != null) {
         DocumentSnapshot doc = await _firestore.collection('users').doc(user.uid).get();
-        if (doc.exists) {
-            return AppUser.fromFirestore(doc.data() as Map<String, dynamic>, doc.id);
-        } else {
-            // Fallback if firestore doc doesn't exist but auth does
-            return AppUser(
-                id: user.uid,
-                email: email,
-                displayName: user.displayName ?? '',
-                createdAt: DateTime.now()
-            );
+        // If user document doesn't exist (e.g. manually created user in Auth), handle gracefully
+        if (!doc.exists) {
+           // Maybe create it or return a basic user
+           return AppUser(
+             id: user.uid,
+             email: user.email ?? '',
+             displayName: user.displayName ?? '',
+             createdAt: DateTime.now(),
+           );
         }
+        return AppUser.fromFirestore(doc.data() as Map<String, dynamic>, doc.id);
       }
       return null;
     } catch (e) {
@@ -82,19 +82,21 @@ class AuthService {
     return _auth.authStateChanges().asyncMap((User? user) async {
       if (user != null) {
         try {
-            DocumentSnapshot doc = await _firestore.collection('users').doc(user.uid).get();
-            if (doc.exists) {
-                 return AppUser.fromFirestore(doc.data() as Map<String, dynamic>, doc.id);
-            }
+          DocumentSnapshot doc = await _firestore.collection('users').doc(user.uid).get();
+          if (doc.exists) {
+            return AppUser.fromFirestore(doc.data() as Map<String, dynamic>, doc.id);
+          } else {
+             // Return basic user if doc missing
              return AppUser(
                 id: user.uid,
                 email: user.email ?? '',
                 displayName: user.displayName ?? '',
-                createdAt: DateTime.now()
-            );
+                createdAt: DateTime.now(),
+             );
+          }
         } catch (e) {
-             print('Error fetching user data: $e');
-             return null;
+          print('Error fetching user data: $e');
+          return null;
         }
       }
       return null;

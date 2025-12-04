@@ -1,30 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:provider/provider.dart';
-import 'package:lavarnesite/theme/app_theme.dart';
-import 'package:lavarnesite/screens/auth/login_page.dart';
-import 'package:lavarnesite/screens/home/main_shell.dart';
-import 'package:lavarnesite/providers/auth_provider.dart';
+import 'theme/app_theme.dart';
+import 'services/auth_service.dart';
+import 'models/app_user.dart';
+import 'screens/auth/login_page.dart';
+import 'screens/main_shell.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    print("Firebase initialization error: $e");
+    // Handle error or proceed if it's because of missing configuration in dev environment
+  }
   runApp(MyApp());
 }
 
 class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
-      ],
-      child: MaterialApp(
-        title: 'Lavarnesite',
-        theme: AppTheme.darkTheme,
-        home: AuthWrapper(),
-        debugShowCheckedModeBanner: false,
-      ),
+    return MaterialApp(
+      title: 'Lavarnesite',
+      theme: AppTheme.darkTheme,
+      home: AuthWrapper(),
+      debugShowCheckedModeBanner: false,
     );
   }
 }
@@ -32,19 +32,22 @@ class MyApp extends StatelessWidget {
 class AuthWrapper extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final authProvider = Provider.of<AuthProvider>(context);
+    return StreamBuilder<AppUser?>(
+      stream: AuthService().currentUser,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return Scaffold(
+            backgroundColor: Colors.black,
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
 
-    if (authProvider.isLoading) {
-      return Scaffold(
-        backgroundColor: Colors.black,
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
+        if (snapshot.hasData && snapshot.data != null) {
+          return MainShell();
+        }
 
-    if (authProvider.currentUser != null) {
-      return MainShell();
-    }
-
-    return LoginPage();
+        return LoginPage();
+      },
+    );
   }
 }
