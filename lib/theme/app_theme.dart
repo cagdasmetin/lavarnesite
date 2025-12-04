@@ -21,7 +21,7 @@ class AppTheme {
         type: BottomNavigationBarType.fixed,
       ),
 
-      cardTheme: CardThemeData(
+      cardTheme: CardTheme(
         color: Color(0xFF121212),
         elevation: 2,
         shape: RoundedRectangleBorder(
